@@ -1,9 +1,8 @@
-# CMake build directory
+# Build directory
 /build
 /build_*
 /_build
 /_build_*
-/cmake-build-*
 /containers/*/out
 
 # macOS garbage

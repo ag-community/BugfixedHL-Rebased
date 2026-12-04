@@ -5,7 +5,7 @@
 #define _COMPANYNAME "aghl.ru"
 #define _LEGALCOPYRIGHT "Copyright (c) @current_year@ aghl.ru"
 
-// Names set in CMake
+// Names set by the build system
 #define _FILEDESCRIPTION "@file_description@"
 #define _INTERNALNAME "@target_name@"
 #define _ORIGINALFILENAME "@file_name@"

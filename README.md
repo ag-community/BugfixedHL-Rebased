@@ -53,7 +53,7 @@ SDK changes
 
 BugfixedHL has been integrated into Valve's latest HLSDK and has been refactored:
 
-- CMake as build system (instead of Makefiles and VS projects).
+- xmake as build system (instead of Makefiles and VS projects).
 - Source code formatted to one style with clang-format.
 - Organized source code files:
   - HLSDK sources moved to */src/*.

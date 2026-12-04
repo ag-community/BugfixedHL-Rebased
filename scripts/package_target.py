@@ -8,9 +8,9 @@ from create_metadata import create_metadata
 SEMVER_REGEX = re.compile(r'^(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)(?:-(?P<prerelease>(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+(?P<buildmetadata>[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$')
 
 def main():
-    parser = argparse.ArgumentParser(description='Prepares CMake install results for zipping')
-    parser.add_argument('--build-dir', required=True, help='CMake build directory')
-    parser.add_argument('--install-dir', required=True, help='CMake install directory')
+    parser = argparse.ArgumentParser(description='Prepares install results for zipping')
+    parser.add_argument('--build-dir', required=True, help='Build directory')
+    parser.add_argument('--install-dir', required=True, help='Install directory')
     parser.add_argument('--artifact-dir', required=True, help='Output artifact directory. A new directory will be created there')
     parser.add_argument('--target', required=True, choices=('client', 'server'), help='Target type for packaging')
     parser.add_argument('--suffix', required=True, help='Name suffix')

@@ -1,0 +1,16 @@
+package("metamod")
+	set_kind("library", { headeronly = true })
+	set_description("Metamod HL1 headers")
+	set_urls("https://github.com/alliedmodders/metamod-hl1/archive/18a10db686702e8ae9e0fcb5b5febf8881dc9c2d.tar.gz")
+	add_versions("18a10db", "129c782879af6a89ffeff1950534473f68092c81b5bb0c72e5bbfbbd3006fc4a")
+
+	on_load(function (package)
+		package:add("includedirs", "include/metamod")
+	end)
+
+	on_install(function (package)
+		local inc = package:installdir("include")
+		os.mkdir(inc)
+		os.cp("metamod", inc)
+	end)
+package_end()
