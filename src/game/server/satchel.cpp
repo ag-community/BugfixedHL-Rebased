@@ -15,6 +15,7 @@
 #if !defined(OEM_BUILD) && !defined(HLDEMO_BUILD)
 
 #include "extdll.h"
+#include "convar.h"
 #include "util.h"
 #include "cbase.h"
 #include "monsters.h"
@@ -22,6 +23,8 @@
 #include "nodes.h"
 #include "player.h"
 #include "gamerules.h"
+
+ConVar mp_satchel_legacy_controls("mp_satchel_legacy_controls", "0", 0, "Use legacy (pre-HL25) satchel charge controls and pickup limit.");
 
 enum satchel_state
 {
@@ -202,28 +205,39 @@ int CSatchel::AddDuplicate(CBasePlayerItem *pOriginal)
 	{
 		pSatchel = (CSatchel *)pOriginal;
 
-		if (!pOriginal->m_pPlayer)
-			return TRUE;
-
-		int nSatchelsInPocket = pSatchel->m_pPlayer->m_rgAmmo[pSatchel->PrimaryAmmoIndex()];
-		int nNumSatchels = 0;
-		CBaseEntity *pLiveSatchel = NULL;
-
-		while ((pLiveSatchel = UTIL_FindEntityInSphere(pLiveSatchel, pOriginal->m_pPlayer->pev->origin, 4096)) != NULL)
+		if (mp_satchel_legacy_controls.GetBool())
 		{
-			if (FClassnameIs(pLiveSatchel->pev, "monster_satchel"))
+			if (pSatchel->m_chargeReady != SATCHEL_IDLE)
 			{
-				if (pLiveSatchel->pev->owner == pOriginal->m_pPlayer->edict())
-				{
-					nNumSatchels++;
-				}
+				// player has some satchels deployed. Refuse to add more.
+				return FALSE;
 			}
 		}
-
-		if (pSatchel->m_chargeReady != SATCHEL_IDLE && (nSatchelsInPocket + nNumSatchels) >= SATCHEL_MAX_CARRY)
+		else
 		{
-			// player has some satchels deployed. Refuse to add more.
-			return FALSE;
+			if (!pOriginal->m_pPlayer)
+				return TRUE;
+
+			int nSatchelsInPocket = pSatchel->m_pPlayer->m_rgAmmo[pSatchel->PrimaryAmmoIndex()];
+			int nNumSatchels = 0;
+			CBaseEntity *pLiveSatchel = NULL;
+
+			while ((pLiveSatchel = UTIL_FindEntityInSphere(pLiveSatchel, pOriginal->m_pPlayer->pev->origin, 4096)) != NULL)
+			{
+				if (FClassnameIs(pLiveSatchel->pev, "monster_satchel"))
+				{
+					if (pLiveSatchel->pev->owner == pOriginal->m_pPlayer->edict())
+					{
+						nNumSatchels++;
+					}
+				}
+			}
+
+			if (pSatchel->m_chargeReady != SATCHEL_IDLE && (nSatchelsInPocket + nNumSatchels) >= SATCHEL_MAX_CARRY)
+			{
+				// player has some satchels deployed. Refuse to add more.
+				return FALSE;
+			}
 		}
 	}
 
@@ -345,7 +359,22 @@ void CSatchel::Holster(int skiplocal /* = 0 */)
 
 void CSatchel::PrimaryAttack(void)
 {
-	if (m_chargeReady != SATCHEL_RELOAD)
+	if (mp_satchel_legacy_controls.GetBool())
+	{
+		switch (m_chargeReady)
+		{
+		case SATCHEL_IDLE:
+			Throw();
+			break;
+		case SATCHEL_READY:
+			Detonate();
+			break;
+		case SATCHEL_RELOAD:
+			// we're reloading, don't allow fire
+			break;
+		}
+	}
+	else if (m_chargeReady != SATCHEL_RELOAD)
 	{
 		Throw();
 	}
@@ -353,45 +382,52 @@ void CSatchel::PrimaryAttack(void)
 
 void CSatchel::SecondaryAttack()
 {
+	if (mp_satchel_legacy_controls.GetBool())
+	{
+		if (m_chargeReady != SATCHEL_RELOAD)
+		{
+			Throw();
+		}
+		return;
+	}
+
 	switch (m_chargeReady)
 	{
 	case SATCHEL_IDLE:
-	{
 		Throw();
-	}
-	break;
-	case SATCHEL_READY:
-	{
-		SendWeaponAnim(SATCHEL_RADIO_FIRE);
-
-		edict_t *pPlayer = m_pPlayer->edict();
-
-		CBaseEntity *pSatchel = NULL;
-
-		while ((pSatchel = UTIL_FindEntityInSphere(pSatchel, m_pPlayer->pev->origin, 4096)) != NULL)
-		{
-			if (FClassnameIs(pSatchel->pev, "monster_satchel"))
-			{
-				if (pSatchel->pev->owner == pPlayer)
-				{
-					pSatchel->Use(m_pPlayer, m_pPlayer, USE_ON, 0);
-				}
-			}
-		}
-
-		m_chargeReady = SATCHEL_RELOAD;
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
-		m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5;
-		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.5;
 		break;
-	}
-
+	case SATCHEL_READY:
+		Detonate();
+		break;
 	case SATCHEL_RELOAD:
 		// we're reloading, don't allow fire
-		{
-		}
 		break;
 	}
+}
+
+void CSatchel::Detonate()
+{
+	SendWeaponAnim(SATCHEL_RADIO_FIRE);
+
+	edict_t *pPlayer = m_pPlayer->edict();
+
+	CBaseEntity *pSatchel = NULL;
+
+	while ((pSatchel = UTIL_FindEntityInSphere(pSatchel, m_pPlayer->pev->origin, 4096)) != NULL)
+	{
+		if (FClassnameIs(pSatchel->pev, "monster_satchel"))
+		{
+			if (pSatchel->pev->owner == pPlayer)
+			{
+				pSatchel->Use(m_pPlayer, m_pPlayer, USE_ON, 0);
+			}
+		}
+	}
+
+	m_chargeReady = SATCHEL_RELOAD;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5;
+	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.5;
 }
 
 void CSatchel::Throw(void)
